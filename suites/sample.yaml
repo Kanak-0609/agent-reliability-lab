@@ -1,0 +1,10 @@
+name: sample-suite
+version: "1.0"
+cases:
+  - id: capital-france
+    input: "What is the capital of France?"
+    expected: "Paris"
+    category: happy-path
+  - id: empty-input
+    input: ""
+    category: edge-case

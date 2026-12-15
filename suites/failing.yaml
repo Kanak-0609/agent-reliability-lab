@@ -1,0 +1,11 @@
+name: failing-suite
+version: "1.0"
+cases:
+  - id: capital-france
+    input: "What is the capital of France?"
+    expected: "Paris"
+    category: happy-path
+  - id: capital-japan
+    input: "What is the capital of Japan?"
+    expected: "Tokyo"
+    category: happy-path
