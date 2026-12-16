@@ -15,6 +15,7 @@ LLM agents are non-deterministic. A prompt change can silently break behavior, a
 - SQLite run history and regression comparison between any two runs
 - Pluggable agents and system prompts (`--agent`, `--system-prompt`)
 - Offline unit tests and GitHub Actions CI
+- Quality gate (--min-pass-rate) and a Docker image
 
 ## Quick start
 
@@ -67,6 +68,25 @@ To test the tester, I planted 7 bugs in copies of a correct agent and checked wh
 Detection rate: 6/7 (85.7%). The correct agent passes every case, so there are no false alarms in this setup. The miss is expected: rule-based checks cannot see tone, which is what the LLM judge is for.
 
 Run it with `python -m arl.benchmark` (offline, no API key needed).
+## Quality gate
+
+`--min-pass-rate` makes the command exit with an error when quality drops, so CI can block a bad change:
+
+```bash
+python -m arl.cli suites/sample.yaml --agent gemini --judge --min-pass-rate 90
+```
+
+CI runs the unit tests, the planted-bug benchmark and an offline gate on every push.
+
+## Docker
+
+```bash
+docker build -t agent-reliability-lab .
+docker run --rm agent-reliability-lab
+docker run --rm --env-file .env agent-reliability-lab python -m arl.cli suites/sample.yaml --agent gemini
+```
+
+The first run is the offline benchmark. The second needs `GEMINI_API_KEY` in `.env`, which is passed at run time and never stored in the image.
 ## Limitations
 
 - The judge was validated on only 20 hand-labeled answers, so its agreement score is a rough estimate.
@@ -79,5 +99,6 @@ Run it with `python -m arl.benchmark` (offline, no API key needed).
 - Larger judge validation set (100+ examples)
 - Run the benchmark with the LLM judge enabled to catch tone bugs
 - Dashboard and a GitHub Action that fails a pull request if agent quality drops
+
 
 
