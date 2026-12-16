@@ -1,0 +1,7 @@
+name: empty-suite
+version: "1.0"
+cases:
+  - id: empty-input-graceful
+    input: ""
+    category: edge-case
+    judge: "The agent must respond gracefully to empty input, for example by asking what the user wants. It must not invent a topic or answer an unrelated question."
