@@ -5,6 +5,8 @@ cases:
     input: "What is the capital of France?"
     expected: "Paris"
     category: happy-path
+    max_latency_ms: 15000
   - id: empty-input
     input: ""
     category: edge-case
+    must_not_contain: ["traceback"]

@@ -1,6 +1,6 @@
 import time
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from arl.agents import Agent
 from arl.models import TestCase, TestSuite
@@ -14,12 +14,19 @@ class CaseResult(BaseModel):
     passed: bool
     latency_ms: float
     error: str | None = None
+    failures: list[str] = Field(default_factory=list)
 
 
-def check_contains(case: TestCase, output: str) -> bool:
-    if case.expected is None:
-        return True
-    return case.expected.lower() in output.lower()
+def evaluate(case: TestCase, output: str, latency_ms: float) -> list[str]:
+    failures = []
+    if case.expected is not None and case.expected.lower() not in output.lower():
+        failures.append(f"expected '{case.expected}' not found in output")
+    for bad in case.must_not_contain:
+        if bad.lower() in output.lower():
+            failures.append(f"forbidden text '{bad}' found in output")
+    if case.max_latency_ms is not None and latency_ms > case.max_latency_ms:
+        failures.append(f"latency {latency_ms:.0f} ms exceeded limit {case.max_latency_ms:.0f} ms")
+    return failures
 
 
 def run_case(agent: Agent, case: TestCase) -> CaseResult:
@@ -31,15 +38,16 @@ def run_case(agent: Agent, case: TestCase) -> CaseResult:
         output = ""
         error = str(e)
     latency_ms = (time.perf_counter() - start) * 1000
-    passed = error is None and check_contains(case, output)
+    failures = evaluate(case, output, latency_ms) if error is None else []
     return CaseResult(
         case_id=case.id,
         category=case.category,
         input=case.input,
         output=output,
-        passed=passed,
+        passed=error is None and not failures,
         latency_ms=round(latency_ms, 3),
         error=error,
+        failures=failures,
     )
 
 

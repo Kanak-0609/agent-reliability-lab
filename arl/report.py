@@ -31,6 +31,7 @@ def format_report(results: list[CaseResult]) -> str:
     if failed:
         lines.append("Failed cases:")
         for r in failed:
-            reason = r.error or "output did not match expected"
+            reason = r.error or "; ".join(r.failures)
             lines.append(f"  - {r.case_id}: {reason}")
     return "\n".join(lines)
+
