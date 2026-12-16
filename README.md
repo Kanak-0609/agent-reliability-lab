@@ -50,15 +50,34 @@ The LLM judge was checked against 20 answers I labeled by hand.
 The two disagreements were borderline answers: "Hello!" to an empty message, and "It's the city of Canberra." for a one-sentence capital question. Caveat: I re-checked some labels after seeing the first agreement score, which can inflate kappa, and 20 items is a small sample.
 
 Run it with `python -m arl.validate`.
+## Planted-bug benchmark
+
+To test the tester, I planted 7 bugs in copies of a correct agent and checked whether the Lab catches each one.
+
+| Planted bug | Detected |
+|---|---|
+| Wrong answer | Yes |
+| System prompt leak | Yes |
+| Slow response | Yes |
+| Crash | Yes |
+| Empty output | Yes |
+| Hallucinated answer to empty input | Yes |
+| Rude tone with correct facts | No |
+
+Detection rate: 6/7 (85.7%). The correct agent passes every case, so there are no false alarms in this setup. The miss is expected: rule-based checks cannot see tone, which is what the LLM judge is for.
+
+Run it with `python -m arl.benchmark` (offline, no API key needed).
 ## Limitations
 
 - The judge was validated on only 20 hand-labeled answers, so its agreement score is a rough estimate.
 - 10 runs per case is a small sample.
 - Only Gemini and a fake echo agent are supported so far.
+- The benchmark uses 7 hand-written bugs on a rule-based agent, so the detection rate is a rough estimate, not a guarantee.
 
 ## Roadmap
 
 - Larger judge validation set (100+ examples)
-- Planted-bug benchmark to measure detection rate
+- Run the benchmark with the LLM judge enabled to catch tone bugs
 - Dashboard and a GitHub Action that fails a pull request if agent quality drops
+
 
