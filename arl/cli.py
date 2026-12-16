@@ -3,7 +3,7 @@ from pathlib import Path
 
 from arl.agents import EchoAgent
 from arl.loader import load_suite
-from arl.report import format_report
+from arl.report import format_report, summarize
 from arl.repeat import format_repeated_report, run_suite_repeated
 from arl.runner import run_suite
 from arl.storage import save_run
@@ -25,6 +25,15 @@ def build_judge(enabled: bool):
     return GeminiJudge()
 
 
+def exit_code(pass_rate: float, all_passed: bool, min_pass_rate: float | None) -> int:
+    if min_pass_rate is None:
+        return 0 if all_passed else 1
+    if pass_rate >= min_pass_rate:
+        return 0
+    print(f"GATE FAILED: pass rate {pass_rate:.1f}% is below the minimum {min_pass_rate:.1f}%")
+    return 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="arl", description="Agent Reliability Lab")
     parser.add_argument("suite", help="Path to a YAML test suite")
@@ -33,6 +42,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--save", action="store_true", help="Save this run to arl.db")
     parser.add_argument("--judge", action="store_true", help="Enable LLM-as-judge checks")
     parser.add_argument("--system-prompt", help="Path to a system prompt text file")
+    parser.add_argument("--min-pass-rate", type=float, help="Exit with an error if the pass rate is below this percent")
     args = parser.parse_args(argv)
 
     prompt_text = None
@@ -48,14 +58,17 @@ def main(argv: list[str] | None = None) -> int:
     if args.runs > 1:
         items = run_suite_repeated(agent, suite, args.runs, judge)
         print(format_repeated_report(items))
-        return 0 if all(i.passes == i.runs for i in items) else 1
+        total_runs = sum(i.runs for i in items)
+        rate = sum(i.passes for i in items) / total_runs * 100 if total_runs else 0.0
+        return exit_code(rate, all(i.passes == i.runs for i in items), args.min_pass_rate)
 
     results = run_suite(agent, suite, judge)
     print(format_report(results))
     if args.save:
         run_id = save_run(suite.name, label, results)
         print(f"Saved as run #{run_id}")
-    return 0 if all(r.passed for r in results) else 1
+    rate = summarize(results)["pass_rate"]
+    return exit_code(rate, all(r.passed for r in results), args.min_pass_rate)
 
 
 if __name__ == "__main__":
