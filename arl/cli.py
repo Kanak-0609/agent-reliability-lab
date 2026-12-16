@@ -5,6 +5,7 @@ from arl.loader import load_suite
 from arl.report import format_report
 from arl.repeat import format_repeated_report, run_suite_repeated
 from arl.runner import run_suite
+from arl.storage import save_run
 
 
 def build_agent(name: str):
@@ -20,6 +21,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("suite", help="Path to a YAML test suite")
     parser.add_argument("--agent", choices=["echo", "gemini"], default="echo")
     parser.add_argument("--runs", type=int, default=1, help="Repeat each case N times")
+    parser.add_argument("--save", action="store_true", help="Save this run to arl.db")
     args = parser.parse_args(argv)
 
     suite = load_suite(args.suite)
@@ -32,6 +34,9 @@ def main(argv: list[str] | None = None) -> int:
 
     results = run_suite(agent, suite)
     print(format_report(results))
+    if args.save:
+        run_id = save_run(suite.name, args.agent, results)
+        print(f"Saved as run #{run_id}")
     return 0 if all(r.passed for r in results) else 1
 
 
