@@ -15,10 +15,10 @@ class RepeatedResult(BaseModel):
     results: list[CaseResult]
 
 
-def run_suite_repeated(agent: Agent, suite: TestSuite, runs: int = 3) -> list[RepeatedResult]:
+def run_suite_repeated(agent: Agent, suite: TestSuite, runs: int = 3, judge=None) -> list[RepeatedResult]:
     items = []
     for case in suite.cases:
-        results = [run_case(agent, case) for _ in range(runs)]
+        results = [run_case(agent, case, judge) for _ in range(runs)]
         passes = sum(1 for r in results if r.passed)
         items.append(
             RepeatedResult(
@@ -42,3 +42,4 @@ def format_repeated_report(items: list[RepeatedResult]) -> str:
     flaky = [r.case_id for r in items if r.flaky]
     lines.append(f"Flaky cases: {', '.join(flaky) if flaky else 'none'}")
     return "\n".join(lines)
+

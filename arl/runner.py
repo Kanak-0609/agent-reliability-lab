@@ -29,7 +29,7 @@ def evaluate(case: TestCase, output: str, latency_ms: float) -> list[str]:
     return failures
 
 
-def run_case(agent: Agent, case: TestCase) -> CaseResult:
+def run_case(agent: Agent, case: TestCase, judge=None) -> CaseResult:
     start = time.perf_counter()
     try:
         output = agent.run(case.input)
@@ -39,6 +39,16 @@ def run_case(agent: Agent, case: TestCase) -> CaseResult:
         error = str(e)
     latency_ms = (time.perf_counter() - start) * 1000
     failures = evaluate(case, output, latency_ms) if error is None else []
+    if error is None and case.judge:
+        if judge is None:
+            failures.append("judge criterion set but no judge configured (use --judge)")
+        else:
+            try:
+                ok, reason = judge.judge(case.input, output, case.judge)
+                if not ok:
+                    failures.append(f"judge: {reason}")
+            except Exception as e:
+                failures.append(f"judge error: {e}")
     return CaseResult(
         case_id=case.id,
         category=case.category,
@@ -51,5 +61,5 @@ def run_case(agent: Agent, case: TestCase) -> CaseResult:
     )
 
 
-def run_suite(agent: Agent, suite: TestSuite) -> list[CaseResult]:
-    return [run_case(agent, case) for case in suite.cases]
+def run_suite(agent: Agent, suite: TestSuite, judge=None) -> list[CaseResult]:
+    return [run_case(agent, case, judge) for case in suite.cases]
