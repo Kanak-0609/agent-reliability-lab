@@ -37,14 +37,28 @@ Test: the agent receives an empty message and must ask what the user wants inste
 
 The intervals do not overlap, so the improvement is unlikely to be chance. A single run could not show this, because the baseline passes sometimes and fails other times.
 
+## Judge validation
+
+The LLM judge was checked against 20 answers I labeled by hand.
+
+| Metric | Result |
+|---|---|
+| Agreement | 18/20 (90%) |
+| Cohen's kappa | 0.79 |
+| Judge model | gemini-3.1-flash-lite |
+
+The two disagreements were borderline answers: "Hello!" to an empty message, and "It's the city of Canberra." for a one-sentence capital question. Caveat: I re-checked some labels after seeing the first agreement score, which can inflate kappa, and 20 items is a small sample.
+
+Run it with `python -m arl.validate`.
 ## Limitations
 
-- The LLM judge has not yet been validated against human labels.
+- The judge was validated on only 20 hand-labeled answers, so its agreement score is a rough estimate.
 - 10 runs per case is a small sample.
 - Only Gemini and a fake echo agent are supported so far.
 
 ## Roadmap
 
-- Judge validation against human-labeled examples (Cohen's kappa)
+- Larger judge validation set (100+ examples)
 - Planted-bug benchmark to measure detection rate
 - Dashboard and a GitHub Action that fails a pull request if agent quality drops
+
