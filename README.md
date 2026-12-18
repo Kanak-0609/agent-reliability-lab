@@ -87,6 +87,17 @@ docker run --rm --env-file .env agent-reliability-lab python -m arl.cli suites/s
 ```
 
 The first run is the offline benchmark. The second needs `GEMINI_API_KEY` in `.env`, which is passed at run time and never stored in the image.
+## Dashboard
+
+[Live demo](https://kanak-0609.github.io/agent-reliability-lab/)
+
+![Dashboard](docs/dashboard.png)
+
+A single-file HTML dashboard generated from the saved runs: verified results, baseline vs candidate with an Improvement / Regression / Tradeoff / Tie grade, a cases-by-runs matrix with filters and search, and per-run details.
+
+```bash
+python -m arl.export
+```
 ## Limitations
 
 - The judge was validated on only 20 hand-labeled answers, so its agreement score is a rough estimate.
@@ -99,6 +110,8 @@ The first run is the offline benchmark. The second needs `GEMINI_API_KEY` in `.e
 - Larger judge validation set (100+ examples)
 - Run the benchmark with the LLM judge enabled to catch tone bugs
 - Dashboard and a GitHub Action that fails a pull request if agent quality drops
+
+
 
 
 
